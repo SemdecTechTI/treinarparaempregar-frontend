@@ -108,27 +108,21 @@
             >
               Lista de reserva
             </span>
-            <span
-              v-if="enrollment.partner_status"
-              class="inline-flex items-center gap-1.5 whitespace-nowrap px-3 py-1 rounded-full text-xs font-semibold"
-              :class="enrollment.partner_status === 'concluido'
-                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                : 'bg-red-50 text-red-700 border border-red-200'"
-              title="Status do cidadão junto ao parceiro"
-            >
-              Parceiro: {{ enrollment.partner_status === 'concluido' ? 'Concluído' : 'Evadido' }}
-            </span>
+            <CompletionStatusBadge
+              v-if="enrollment.completion_status"
+              :status="enrollment.completion_status"
+              prefix="Finalização: "
+            />
           </div>
           <div class="space-y-2">
+            <label class="block text-xs text-muted">Status da inscrição</label>
             <select v-model="newStatus" class="w-full border rounded px-3 py-2 text-sm">
-              <option value="pendente">Pendente</option>
-              <option value="em_analise">Em análise</option>
-              <option value="repassado_parceiro">Repassado ao parceiro</option>
-              <option value="confirmado_parceiro">Confirmado parceiro</option>
-              <option value="concluido">Concluído</option>
-              <option value="recusado">Recusado</option>
-              <option value="cancelado">Cancelado</option>
-              <option value="desistente">Desistente</option>
+              <option v-for="option in ENROLLMENT_STATUS_OPTIONS" :key="option.value" :value="option.value">{{ option.label }}</option>
+            </select>
+            <label class="block text-xs text-muted pt-1">Status de finalização</label>
+            <select v-model="newCompletionStatus" class="w-full border rounded px-3 py-2 text-sm">
+              <option value="">Sem finalização</option>
+              <option v-for="option in COMPLETION_STATUS_OPTIONS" :key="option.value" :value="option.value">{{ option.label }}</option>
             </select>
             <textarea v-model="note" rows="3" placeholder="Observação..." class="w-full border rounded px-3 py-2 text-sm" />
             <div class="flex flex-wrap gap-3 pt-1">
@@ -161,6 +155,7 @@
 
 <script setup lang="ts">
 import { formatDate, formatDateTime } from '~/utils/datetime'
+import { COMPLETION_STATUS_OPTIONS, ENROLLMENT_STATUS_OPTIONS } from '~/utils/enrollmentStatus'
 import { resolveMediaUrl } from '~/utils/media'
 
 definePageMeta({ layout: 'admin', middleware: 'admin', adminModule: 'enrollments' })
@@ -171,6 +166,7 @@ const config = useRuntimeConfig()
 const enrollment = ref<any>(null)
 const loading = ref(true)
 const newStatus = ref('')
+const newCompletionStatus = ref('')
 const note = ref('')
 const saving = ref(false)
 const dialog = useDialog()
@@ -241,6 +237,7 @@ function customFieldFileUrl(field: { id: number; value?: string }) {
 async function load() {
   enrollment.value = await useApi(`/admin/enrollments/${id}`)
   newStatus.value = enrollment.value.status
+  newCompletionStatus.value = enrollment.value.completion_status || ''
 }
 
 async function updateStatus() {
@@ -248,7 +245,7 @@ async function updateStatus() {
   try {
     await useApi(`/admin/enrollments/${id}/status`, {
       method: 'PUT',
-      body: { status: newStatus.value, note: note.value },
+      body: { status: newStatus.value, completion_status: newCompletionStatus.value || null, note: note.value },
     })
     await load()
     note.value = ''

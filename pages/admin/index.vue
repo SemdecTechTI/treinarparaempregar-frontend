@@ -23,12 +23,13 @@
         </div>
         <div class="flex flex-wrap gap-2">
           <NuxtLink v-if="auth.hasModule('enrollments')" to="/admin/inscricoes" class="btn text-sm py-2">Inscrições</NuxtLink>
+          <NuxtLink v-if="auth.hasModule('enrollments')" to="/admin/indicadores" class="btn btn-outline text-sm py-2">Indicadores</NuxtLink>
           <NuxtLink v-if="auth.hasModule('courses')" to="/admin/cursos" class="btn btn-outline text-sm py-2">Cursos</NuxtLink>
           <NuxtLink v-if="auth.hasModule('citizens')" to="/admin/cidadaos" class="btn btn-outline text-sm py-2">Cidadãos</NuxtLink>
         </div>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 mb-6">
         <div class="bg-white rounded-lg shadow p-6">
           <p class="text-sm text-muted">Total inscrições</p>
           <p class="text-3xl font-bold text-primary">{{ data.enrollments.totals?.total || 0 }}</p>
@@ -45,6 +46,15 @@
           <p class="text-sm text-muted">Este mês</p>
           <p class="text-3xl font-bold text-primary">{{ data.enrollments.totals?.month || 0 }}</p>
         </div>
+        <div class="bg-white rounded-lg shadow p-6">
+          <p class="text-sm text-muted">Matriculados</p>
+          <p class="text-3xl font-bold text-teal-700">{{ data.enrollments.totals?.matriculados || 0 }}</p>
+        </div>
+        <NuxtLink to="/admin/indicadores" class="bg-white rounded-lg shadow p-6 hover:shadow-card transition-shadow">
+          <p class="text-sm text-muted">Certificados</p>
+          <p class="text-3xl font-bold text-green-700">{{ data.enrollments.totals?.certificates || 0 }}</p>
+          <p class="text-xs text-accent mt-1">Ver indicadores →</p>
+        </NuxtLink>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">

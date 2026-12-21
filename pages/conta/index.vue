@@ -77,7 +77,7 @@ usePageSeo({
 const { enrollments, loading, refresh } = useCitizenDashboard()
 
 const inProgressCount = computed(() =>
-  enrollments.value.filter(e => ['pendente', 'em_analise', 'repassado_parceiro', 'confirmado_parceiro', 'em_andamento'].includes(e.status)).length,
+  enrollments.value.filter(e => ['pendente', 'em_analise', 'repassado_parceiro', 'confirmado_parceiro', 'matriculado', 'em_andamento'].includes(e.status)).length,
 )
 
 const completedCount = computed(() => enrollments.value.filter(e => e.status === 'concluido').length)

@@ -30,13 +30,30 @@
         </div>
       </div>
 
-      <div class="bg-white rounded-lg shadow p-6 space-y-4 text-sm">
-        <h2 class="font-semibold text-primary text-base">Dados da vaga</h2>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div v-for="item in detailFields" :key="item.label" :class="item.full ? 'md:col-span-2' : ''">
-            <p class="text-xs text-muted mb-0.5">{{ item.label }}</p>
-            <p class="text-text whitespace-pre-wrap">{{ item.value }}</p>
-          </div>
+      <div class="bg-white rounded-lg shadow p-6 text-sm">
+        <h2 class="font-semibold text-primary text-base mb-5">Dados da vaga</h2>
+        <div class="divide-y divide-gray-100">
+          <section
+            v-for="section in detailSections"
+            :key="section.title"
+            class="py-5 first:pt-0 last:pb-0 grid grid-cols-1 lg:grid-cols-[200px_1fr] gap-x-8 gap-y-3"
+          >
+            <h3 class="text-xs font-semibold uppercase tracking-wide text-muted">{{ section.title }}</h3>
+            <dl :class="section.stacked ? 'space-y-4' : 'grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4'">
+              <div v-for="item in section.items" :key="item.label" :class="item.full && !section.stacked ? 'md:col-span-2' : ''">
+                <dt class="text-xs text-muted mb-0.5">{{ item.label }}</dt>
+                <dd v-if="item.tags" class="flex flex-wrap gap-1.5">
+                  <span
+                    v-for="tag in item.tags"
+                    :key="tag"
+                    class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium bg-surface text-primary border border-gray-200"
+                  >{{ tag }}</span>
+                  <span v-if="!item.tags.length" class="text-text">—</span>
+                </dd>
+                <dd v-else class="text-text whitespace-pre-wrap">{{ item.value }}</dd>
+              </div>
+            </dl>
+          </section>
         </div>
       </div>
 
@@ -48,7 +65,8 @@
 </template>
 
 <script setup lang="ts">
-import type { JobVacancy } from '~/types/company-job-vacancy'
+import { pwdAcceptanceLabel, type JobVacancy } from '~/types/company-job-vacancy'
+import { formatDate } from '~/utils/datetime'
 
 definePageMeta({ layout: 'admin', middleware: 'admin', adminModule: 'job_vacancies' })
 
@@ -60,35 +78,72 @@ const savingStatus = ref(false)
 const dialog = useDialog()
 const statusForm = reactive({ status: 'pending', status_note: '' })
 
-const detailFields = computed(() => {
+type DetailItem = { label: string; value?: string; tags?: string[]; full?: boolean }
+type DetailSection = { title: string; items: DetailItem[]; stacked?: boolean }
+
+const detailSections = computed<DetailSection[]>(() => {
   const v = vacancy.value
   if (!v) return []
+
+  const pwdItems: DetailItem[] = [{ label: 'Aceita pessoas com deficiência?', value: pwdAcceptanceLabel(v.accepts_pwd) }]
+  if (v.accepts_pwd === 'sim') {
+    pwdItems.push({ label: 'Tipos de deficiência aceitos', tags: v.disability_types || [] })
+  }
+  if (v.accepts_pwd === 'nao' || v.pwd_justification) {
+    pwdItems.push({ label: 'Justificativa', value: v.pwd_justification || '—' })
+  }
+
   return [
-    { label: 'Função', value: v.job_title },
-    { label: 'Quantidade', value: String(v.openings_count) },
-    { label: 'Tipo', value: v.vacancy_type },
-    { label: 'Salário', value: v.salary || 'A combinar' },
-    { label: 'Escolaridade', value: v.education_level },
-    { label: 'Curso', value: v.course_requirement },
-    { label: 'Experiência', value: v.experience_time || 'Não exige' },
-    { label: 'Habilitação', value: v.driver_license || '—' },
-    { label: 'Veículo', value: v.vehicle_required == null ? '—' : (v.vehicle_required ? 'Sim' : 'Não') },
-    { label: 'Horário', value: v.work_schedule },
-    { label: 'Dias', value: v.work_days },
-    { label: 'Aceita PCD', value: v.accepts_pwd ? 'Sim' : 'Não' },
-    { label: 'Atividades', value: v.activities, full: true },
-    { label: 'Benefícios', value: (v.benefits || []).join(', ') || '—', full: true },
-    { label: 'Outros benefícios', value: v.other_benefits || '—', full: true },
-    { label: 'Comprovação', value: (v.proof_types || []).join(', ') || '—', full: true },
-    { label: 'Habilidades', value: v.skills || '—', full: true },
-    { label: 'Tipos de deficiência', value: (v.disability_types || []).join(', ') || '—', full: true },
-    { label: 'Justificativa PCD', value: v.pwd_justification || '—', full: true },
-    { label: 'Data seleção', value: String(v.selection_date || '—') },
-    { label: 'Horário seleção', value: v.selection_time },
-    { label: 'Endereço seleção', value: v.selection_address, full: true },
-    { label: 'Responsável seleção', value: v.selection_contact, full: true },
-    { label: 'Observações', value: v.notes || '—', full: true },
-    { label: 'Nota interna', value: v.status_note || '—', full: true },
+    {
+      title: 'Vaga',
+      items: [
+        { label: 'Função', value: v.job_title },
+        { label: 'Quantidade', value: String(v.openings_count) },
+        { label: 'Tipo', value: v.vacancy_type },
+        { label: 'Salário', value: v.salary || 'A combinar' },
+        { label: 'Horário', value: v.work_schedule },
+        { label: 'Dias', value: v.work_days },
+        { label: 'Atividades', value: v.activities, full: true },
+      ],
+    },
+    {
+      title: 'Requisitos',
+      items: [
+        { label: 'Escolaridade', value: v.education_level },
+        { label: 'Curso', value: v.course_requirement },
+        { label: 'Experiência', value: v.experience_time || 'Não exige' },
+        { label: 'Habilitação', value: v.driver_license || '—' },
+        { label: 'Veículo próprio', value: v.vehicle_required == null ? '—' : (v.vehicle_required ? 'Sim' : 'Não') },
+        { label: 'Comprovação de experiência', tags: v.proof_types || [] },
+        { label: 'Habilidades', value: v.skills || '—', full: true },
+        { label: 'Perfil comportamental', value: v.behavioral_profile || '—', full: true },
+      ],
+    },
+    {
+      title: 'Benefícios',
+      items: [
+        { label: 'Benefícios', tags: v.benefits || [], full: true },
+        { label: 'Outros benefícios', value: v.other_benefits || '—', full: true },
+      ],
+    },
+    { title: 'Inclusão (PCD)', stacked: true, items: pwdItems },
+    {
+      title: 'Seleção',
+      items: [
+        { label: 'Data', value: formatDate(v.selection_date) || '—' },
+        { label: 'Horário', value: v.selection_time },
+        { label: 'Endereço', value: v.selection_address, full: true },
+        { label: 'Responsável', value: v.selection_contact, full: true },
+      ],
+    },
+    {
+      title: 'Observações',
+      stacked: true,
+      items: [
+        { label: 'Observações da empresa', value: v.notes || '—' },
+        { label: 'Nota interna', value: v.status_note || '—' },
+      ],
+    },
   ]
 })
 

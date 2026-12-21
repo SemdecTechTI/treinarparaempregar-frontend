@@ -356,11 +356,10 @@
             <div>
               <label class="form-label">Aceita pessoas com deficiência? *</label>
               <select v-model="vacancyForm.accepts_pwd" required class="input-modern max-w-xs">
-                <option :value="true">Sim</option>
-                <option :value="false">Não</option>
+                <option v-for="option in PWD_ACCEPTANCE_OPTIONS" :key="option.value" :value="option.value">{{ option.label }}</option>
               </select>
             </div>
-            <div v-if="vacancyForm.accepts_pwd">
+            <div v-if="vacancyForm.accepts_pwd === 'sim'">
               <label class="form-label">Tipo de deficiência</label>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2">
                 <label
@@ -373,9 +372,9 @@
                 </label>
               </div>
             </div>
-            <div v-else>
+            <div v-else-if="vacancyForm.accepts_pwd === 'nao'">
               <label class="form-label">Justificativa caso não aceite *</label>
-              <textarea v-model="vacancyForm.pwd_justification" rows="2" :required="!vacancyForm.accepts_pwd" class="input-modern" />
+              <textarea v-model="vacancyForm.pwd_justification" rows="2" required class="input-modern" />
             </div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
               <div>
@@ -442,8 +441,10 @@ import {
   EDUCATION_LEVELS,
   HIRING_PERIODS,
   PROOF_OPTIONS,
+  PWD_ACCEPTANCE_OPTIONS,
   type Company,
   type JobVacancy,
+  type PwdAcceptance,
 } from '~/types/company-job-vacancy'
 import { formatCnpj, isValidCnpj, normalizeCnpj } from '~/utils/cnpj'
 import { normalizeWebsiteUrl } from '~/utils/url'
@@ -525,7 +526,7 @@ function emptyVacancyForm() {
     other_benefits: '',
     proof_types: [] as string[],
     skills: '',
-    accepts_pwd: true,
+    accepts_pwd: 'sim' as PwdAcceptance,
     disability_types: [] as string[],
     pwd_justification: '',
     selection_date: '',
@@ -707,7 +708,7 @@ async function saveCompany() {
 }
 
 async function saveVacancy() {
-  if (!vacancyForm.accepts_pwd && !vacancyForm.pwd_justification.trim()) {
+  if (vacancyForm.accepts_pwd === 'nao' && !vacancyForm.pwd_justification.trim()) {
     error.value = 'Informe a justificativa quando a vaga não aceita PCD.'
     return
   }

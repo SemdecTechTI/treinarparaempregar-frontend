@@ -114,6 +114,7 @@ watch(() => route.fullPath, () => {
 // se o perfil do usuário tiver a permissão (admin vê tudo)
 const navLinks = [
   { to: '/admin/inscricoes', label: 'Inscrições', module: 'enrollments' },
+  { to: '/admin/indicadores', label: 'Indicadores', module: 'enrollments' },
   { to: '/admin/cursos', label: 'Cursos', module: 'courses' },
   { to: '/admin/trilhas', label: 'Trilhas', module: 'tracks' },
   { to: '/admin/empresas', label: 'Empresas', module: 'companies' },

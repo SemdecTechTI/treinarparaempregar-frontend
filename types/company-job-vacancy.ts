@@ -1,5 +1,17 @@
 export type JobVacancyStatus = 'pending' | 'approved' | 'rejected'
 
+export type PwdAcceptance = 'sim' | 'nao' | 'indiferente'
+
+export const PWD_ACCEPTANCE_OPTIONS: { value: PwdAcceptance; label: string }[] = [
+  { value: 'sim', label: 'Sim' },
+  { value: 'nao', label: 'Não' },
+  { value: 'indiferente', label: 'Indiferente' },
+]
+
+export function pwdAcceptanceLabel(value?: PwdAcceptance | null) {
+  return PWD_ACCEPTANCE_OPTIONS.find(option => option.value === value)?.label || '—'
+}
+
 export interface Company {
   id: number
   cnpj: string
@@ -51,7 +63,7 @@ export interface JobVacancy {
   other_benefits?: string | null
   proof_types?: string[] | null
   skills?: string | null
-  accepts_pwd: boolean
+  accepts_pwd: PwdAcceptance
   disability_types?: string[] | null
   pwd_justification?: string | null
   selection_date: string

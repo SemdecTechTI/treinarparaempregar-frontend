@@ -10,14 +10,12 @@
       />
       <select v-model="filters.status" class="input-modern w-auto min-w-[160px]" @change="load(1)">
         <option value="">Todos status</option>
-        <option value="pendente">Pendente</option>
-        <option value="em_analise">Em análise</option>
-        <option value="repassado_parceiro">Repassado ao parceiro</option>
-        <option value="confirmado_parceiro">Confirmado</option>
-        <option value="concluido">Concluído</option>
-        <option value="recusado">Recusado</option>
-        <option value="cancelado">Cancelado</option>
-        <option value="desistente">Desistente</option>
+        <option v-for="option in ENROLLMENT_STATUS_OPTIONS" :key="option.value" :value="option.value">{{ option.label }}</option>
+      </select>
+      <select v-model="filters.completion_status" class="input-modern w-auto min-w-[160px]" @change="load(1)">
+        <option value="">Toda finalização</option>
+        <option v-for="option in COMPLETION_STATUS_OPTIONS" :key="option.value" :value="option.value">{{ option.label }}</option>
+        <option value="sem">Sem finalização</option>
       </select>
       <button type="button" class="btn text-sm py-2" @click="load(1)">Filtrar</button>
       <AdminExportButton :filters="exportFilters" />
@@ -27,16 +25,20 @@
         :disabled="importing"
         @click="importInput?.click()"
       >
-        {{ importing ? 'Importando...' : 'Importar status do parceiro' }}
+        {{ importing ? 'Importando...' : 'Importar planilha de status' }}
       </button>
       <input
         ref="importInput"
         type="file"
         accept=".xlsx,.xls,.csv"
         class="hidden"
-        @change="importPartnerStatus"
+        @change="importStatusSheet"
       />
     </div>
+    <p class="text-xs text-muted -mt-2 mb-4">
+      Para atualizar em lote, exporte em XLSX, preencha as colunas “Status da inscrição” (Matriculado) e
+      “Status de finalização” (Aprovado, Reprovado ou Evadido) e importe a planilha.
+    </p>
     <p v-if="scopedToCourse" class="text-xs text-muted -mt-2 mb-4">
       A exportação inclui inscritos de cursos vinculados (se houver). A coluna “Título interno” diferencia cada turma.
     </p>
@@ -56,7 +58,7 @@
             <th v-if="!scopedToCourse" class="px-4 py-3 font-medium">Curso</th>
             <th class="px-4 py-3 font-medium whitespace-nowrap">Cadastro</th>
             <th class="px-4 py-3 font-medium">Status</th>
-            <th class="px-4 py-3 font-medium">Status no parceiro</th>
+            <th class="px-4 py-3 font-medium">Finalização</th>
             <th class="px-4 py-3 font-medium text-right">Ações</th>
           </tr>
         </thead>
@@ -87,16 +89,7 @@
               </div>
             </td>
             <td class="px-4 py-3">
-              <span
-                v-if="item.partner_status"
-                class="inline-flex items-center whitespace-nowrap px-2.5 py-0.5 rounded-full text-xs font-semibold"
-                :class="item.partner_status === 'concluido'
-                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                  : 'bg-red-50 text-red-700 border border-red-200'"
-              >
-                {{ item.partner_status === 'concluido' ? 'Concluído' : 'Evadido' }}
-              </span>
-              <span v-else class="text-muted">—</span>
+              <CompletionStatusBadge :status="item.completion_status" />
             </td>
             <td class="px-4 py-3">
               <AdminRowActionsMenu :items="enrollmentActions(item)" />
@@ -130,6 +123,7 @@
 <script setup lang="ts">
 import type { RowActionItem } from '~/types/row-action'
 import { formatDateTime } from '~/utils/datetime'
+import { COMPLETION_STATUS_OPTIONS, ENROLLMENT_STATUS_OPTIONS } from '~/utils/enrollmentStatus'
 
 const props = withDefaults(
   defineProps<{
@@ -151,7 +145,7 @@ const loadError = ref('')
 const importing = ref(false)
 const importInput = ref<HTMLInputElement | null>(null)
 const dialog = useDialog()
-const filters = reactive({ search: '', status: '' })
+const filters = reactive({ search: '', status: '', completion_status: '' })
 const meta = reactive({
   current_page: 1,
   last_page: 1,
@@ -162,6 +156,7 @@ const exportFilters = computed(() => {
   const base: Record<string, string | number> = {
     search: filters.search,
     status: filters.status,
+    completion_status: filters.completion_status,
   }
   if (props.courseId != null) {
     base.course_id = props.courseId
@@ -188,7 +183,7 @@ function enrollmentActions(item: any): RowActionItem[] {
   ]
 }
 
-async function importPartnerStatus(event: Event) {
+async function importStatusSheet(event: Event) {
   const input = event.target as HTMLInputElement
   const file = input.files?.[0]
   if (!file) return
@@ -199,7 +194,7 @@ async function importPartnerStatus(event: Event) {
     body.append('file', file)
     if (props.courseId != null) body.append('course_id', String(props.courseId))
 
-    const result = await useApiForm<any>('/admin/enrollments/import-partner-status', body)
+    const result = await useApiForm<any>('/admin/enrollments/import-status', body)
 
     const parts = [`${result.updated} inscrição(ões) atualizada(s)`]
     if (result.skipped) parts.push(`${result.skipped} linha(s) sem status preenchido (ignoradas)`)
@@ -222,6 +217,7 @@ async function load(page = 1) {
     const params = new URLSearchParams({ page: String(page) })
     if (filters.search.trim()) params.set('search', filters.search.trim())
     if (filters.status) params.set('status', filters.status)
+    if (filters.completion_status) params.set('completion_status', filters.completion_status)
     if (props.courseId != null) {
       params.set('course_id', String(props.courseId))
     }
